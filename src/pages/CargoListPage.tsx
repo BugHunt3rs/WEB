@@ -31,7 +31,7 @@ function getCargoDetailsPath(cargoId: number): string {
   return `${ROUTES.CARGOS}/${cargoId}`;
 }
 
-function getQueryErrorMessage(error: unknown): string {
+function getQueryErrorMessage(error: Error | null): string {
   if (error instanceof ApiError) {
     return error.message;
   }

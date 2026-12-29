@@ -6,13 +6,13 @@ const MILLISECONDS_PER_SECOND = 1000;
 const VALID_USER_ROLES: readonly string[] = Object.values(USERS);
 
 type DecodedTokenPayload = {
-  id?: unknown;
-  role?: unknown;
-  exp?: unknown;
-  expiresAt?: unknown;
+  id?: number;
+  role?: string;
+  exp?: number;
+  expiresAt?: number;
 };
 
-function isUserRole(value: unknown): value is UserRole {
+function isUserRole(value: string | undefined): value is UserRole {
   return typeof value === "string" && VALID_USER_ROLES.includes(value);
 }
 
@@ -39,9 +39,9 @@ export function clearStoredAccessToken(): void {
 }
 
 function isSessionUser(candidate: {
-  id: unknown;
-  role: unknown;
-  expiresAt: unknown;
+  id?: number;
+  role?: string;
+  expiresAt?: number;
 }): candidate is SessionUser {
   const { id, role, expiresAt } = candidate;
 
