@@ -23,7 +23,16 @@ export default function QuimiPortIcon({ size = "md" }: QuimiPortIconProps) {
       <rect x="13" y="7" width="6" height="5" rx="0.8" fill="#0F5C5C" />
       <rect x="20" y="7" width="6" height="5" rx="0.8" fill="#0F5C5C" />
       <rect x="20" y="1" width="6" height="5" rx="0.8" fill="#0B4646" />
-      <rect x="28" y="9" width="7" height="9" rx="1" stroke="#0F5C5C" strokeWidth="1.8" fill="#E6F1F1" />
+      <rect
+        x="28"
+        y="9"
+        width="7"
+        height="9"
+        rx="1"
+        stroke="#0F5C5C"
+        strokeWidth="1.8"
+        fill="#E6F1F1"
+      />
       <rect x="30" y="11" width="3" height="2.2" fill="#0F5C5C" />
       <rect x="31" y="5" width="2.4" height="4" rx="0.5" fill="#0B4646" />
       <path d="M2 19H42L37.5 26H6.5L2 19Z" fill="#0F5C5C" />
