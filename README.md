@@ -114,6 +114,7 @@ src/
 - **Foco atual em desktop:** nesta etapa, o layout prioriza telas desktop (barra lateral fixa à esquerda e área principal ampla), evitando complexidade desnecessária de navegação mobile.
 - **Identidade visual Port Control Slate:** fundo neutro claro (`#F6F7F8`), superfícies brancas com bordas finas, destaque único em verde-petróleo (`#0F5C5C`), tipografia `IBM Plex Sans` + `IBM Plex Mono` para códigos, e faixas laterais discretas (`border-l-4`) para indicar status.
 - **CORS na API:** adicionado middleware de CORS no back-end (configurável por `CORS_ORIGIN`) para suportar requisições cross-origin tanto em desenvolvimento quanto em produção/Docker, em vez de depender apenas de proxy do Vite.
+- **Formulário reutilizável em modal e página dedicada:** `CargoRegistrationForm` é compartilhado entre o modal acionado direto na lista (`/cargas`, evitando perda de contexto) e a rota dedicada (`/cargas/nova`).
 - **Convenções de código:** componentes declarados com `export default function`, arrow functions restritas a callbacks de funções de ordem superior (`map`, `filter`, `find`, `some`), zero números mágicos e comentários apenas quando estritamente necessários.
 
 ---
@@ -126,7 +127,7 @@ src/
 - [x] Página 1: Login (`/login`) e proteção de rotas por autenticação e perfil
 - [x] Página 2: Lista de cargas químicas (`/cargas`) com busca, filtro por status, link para detalhes e ação de registro restrita a `ADMIN`/`OPERATOR`
 - [x] Página 3: Detalhes da carga (`/cargas/:id`) com dados completos, produto químico associado (ONU, classe de risco e grupo de compatibilidade) e registro de entrega de documentação para `ADMIN`/`OPERATOR`
-- [ ] Página 4: Registro de carga (`/cargas/nova`)
+- [x] Página 4: Registro de carga em formulário reutilizável (`CargoRegistrationForm`), acessível por modal em `/cargas` e pela rota dedicada `/cargas/nova` (somente produtos ativos, validação de quantidade > 0 e responsável técnico obrigatório)
 - [ ] Página 5: Atualização de status da carga (`/cargas/:id/status`)
 - [ ] Página 6: Produtos químicos (`/produtos`)
 - [ ] Página 7: Administração de cargas (`/administracao`)
