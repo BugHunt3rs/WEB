@@ -25,17 +25,17 @@ O QuimiPort Web é o front-end do sistema QuimiPort. Ele consome a API REST do b
 
 ## Tecnologias
 
-| Item | Tecnologia | Motivo da escolha |
-| :-- | :-- | :-- |
-| Build e servidor de desenvolvimento | Vite 6 | Inicialização rápida e suporte nativo a TypeScript e ES Modules |
-| Biblioteca de interface | React 19 | Requisito do desafio, com componentes funcionais e hooks |
-| Linguagem | TypeScript | Tipagem estática alinhada aos contratos da API |
-| Roteamento | React Router 7 | Rotas aninhadas para layout compartilhado e proteção por autenticação/perfil |
-| Cliente HTTP | Axios | Interceptores para envio automático do token Bearer e tratamento padronizado de erros |
-| Decodificação de JWT | `jwt-decode` | Leitura segura do payload do token (compatível com `exp` padrão JWT e `expiresAt`) |
-| Estado de servidor e cache | TanStack React Query | Cache, refetch, estados de carregamento e erro sem `useEffect` repetitivo |
-| Ícones | Phosphor Icons | Conjunto leve e consistente de ícones para busca, ações e feedback |
-| Estilização | Tailwind CSS 4 | Tokens centralizados em CSS (`@theme`) com estilização consistente |
+| Item                                | Tecnologia           | Motivo da escolha                                                                     |
+| :---------------------------------- | :------------------- | :------------------------------------------------------------------------------------ |
+| Build e servidor de desenvolvimento | Vite 6               | Inicialização rápida e suporte nativo a TypeScript e ES Modules                       |
+| Biblioteca de interface             | React 19             | Requisito do desafio, com componentes funcionais e hooks                              |
+| Linguagem                           | TypeScript           | Tipagem estática alinhada aos contratos da API                                        |
+| Roteamento                          | React Router 7       | Rotas aninhadas para layout compartilhado e proteção por autenticação/perfil          |
+| Cliente HTTP                        | Axios                | Interceptores para envio automático do token Bearer e tratamento padronizado de erros |
+| Decodificação de JWT                | `jwt-decode`         | Leitura segura do payload do token (compatível com `exp` padrão JWT e `expiresAt`)    |
+| Estado de servidor e cache          | TanStack React Query | Cache, refetch, estados de carregamento e erro sem `useEffect` repetitivo             |
+| Ícones                              | Phosphor Icons       | Conjunto leve e consistente de ícones para busca, ações e feedback                    |
+| Estilização                         | Tailwind CSS 4       | Tokens centralizados em CSS (`@theme`) com estilização consistente                    |
 
 ---
 
@@ -80,9 +80,9 @@ npm run preview
 
 ## Variáveis de ambiente
 
-| Variável | Descrição | Valor padrão |
-| :-- | :-- | :-- |
-| `VITE_API_BASE_URL` | URL base da QuimiPort API | `http://localhost:3000` |
+| Variável                        | Descrição                                            | Valor padrão             |
+| :------------------------------ | :--------------------------------------------------- | :----------------------- |
+| `VITE_API_BASE_URL`             | URL base da QuimiPort API                            | `http://localhost:3000`  |
 | `VITE_ACCESS_TOKEN_STORAGE_KEY` | Chave usada no `localStorage` para o token de acesso | `quimiport_access_token` |
 
 ---
@@ -97,7 +97,7 @@ src/
   pages/         Páginas da aplicação
   sdk/           Cliente HTTP estilo Axios, SDK tipado da API, erros e armazenamento do token
     types/       Tipos separados por domínio (api, auth, chemical, chemicalCargo, riskClass, compatibilityGroup, measureUnit, requiredDocumentation, technicalManager)
-  utils/         Códigos e métodos HTTP nomeados no estilo Go (net/http)
+  utils/         Códigos/métodos HTTP e formatação de datas pt-BR (UTC seguro)
 ```
 
 ### Principais decisões
@@ -125,7 +125,7 @@ src/
 - [x] Endpoints dedicados de tabelas de apoio (`/v1/riskClass`, `/v1/compatibilityGroup`, `/v1/measureUnity`, `/v1/requiredDocumentation`, `/v1/technicalManager`) e transições (`/v1/chemicalCargoStatus/transitions`) integrados ao SDK
 - [x] Página 1: Login (`/login`) e proteção de rotas por autenticação e perfil
 - [x] Página 2: Lista de cargas químicas (`/cargas`) com busca, filtro por status, link para detalhes e ação de registro restrita a `ADMIN`/`OPERATOR`
-- [ ] Página 3: Detalhes da carga (`/cargas/:id`)
+- [x] Página 3: Detalhes da carga (`/cargas/:id`) com dados completos, produto químico associado (ONU, classe de risco e grupo de compatibilidade) e registro de entrega de documentação para `ADMIN`/`OPERATOR`
 - [ ] Página 4: Registro de carga (`/cargas/nova`)
 - [ ] Página 5: Atualização de status da carga (`/cargas/:id/status`)
 - [ ] Página 6: Produtos químicos (`/produtos`)
