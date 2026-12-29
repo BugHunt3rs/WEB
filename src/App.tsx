@@ -6,6 +6,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { ROUTES } from "@/constants/routes";
 import CargoDetailsPage from "@/pages/CargoDetailsPage";
 import CargoListPage from "@/pages/CargoListPage";
+import CargoRegistrationPage from "@/pages/CargoRegistrationPage";
 import LoginPage from "@/pages/LoginPage";
 import PendingPage from "@/pages/PendingPage";
 import { queryClient } from "@/sdk";
@@ -31,7 +32,7 @@ export default function App() {
                 <Route element={<ProtectedRoute requireOperationalRole />}>
                   <Route
                     path={ROUTES.CARGO_NEW}
-                    element={<PendingPage title="Registrar Carga Química" />}
+                    element={<CargoRegistrationPage />}
                   />
                   <Route
                     path={ROUTES.CARGO_STATUS}

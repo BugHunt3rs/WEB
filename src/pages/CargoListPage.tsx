@@ -10,9 +10,14 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthContext";
+import CargoRegistrationForm from "@/components/CargoRegistrationForm";
 import CargoStatusTag from "@/components/CargoStatusTag";
+import Modal from "@/components/Modal";
 import { getCargoStatusPresentation } from "@/constants/cargoStatus";
-import { CARGO_LIST_MESSAGES } from "@/constants/errorMessages";
+import {
+  CARGO_LIST_MESSAGES,
+  CARGO_REGISTRATION_MESSAGES,
+} from "@/constants/errorMessages";
 import { ROUTES } from "@/constants/routes";
 import { ApiError, QUERY_KEYS, quimiPortSdk } from "@/sdk";
 import type { ChemicalCargo } from "@/sdk";
@@ -43,6 +48,9 @@ export default function CargoListPage() {
   const { canMutate } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatusId, setSelectedStatusId] = useState(ALL_STATUSES_FILTER);
+  const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(false);
+  const [createdCargoNotice, setCreatedCargoNotice] =
+    useState<ChemicalCargo | null>(null);
 
   const cargosQuery = useQuery({
     queryKey: QUERY_KEYS.CARGOS,
@@ -132,6 +140,24 @@ export default function CargoListPage() {
     statusesQuery.refetch();
   }
 
+  function handleOpenRegistrationModal(): void {
+    setCreatedCargoNotice(null);
+    setIsRegistrationModalOpen(true);
+  }
+
+  function handleCloseRegistrationModal(): void {
+    setIsRegistrationModalOpen(false);
+  }
+
+  function handleCargoCreated(createdCargo: ChemicalCargo): void {
+    setIsRegistrationModalOpen(false);
+    setCreatedCargoNotice(createdCargo);
+  }
+
+  function handleDismissNotice(): void {
+    setCreatedCargoNotice(null);
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex items-center justify-between gap-4">
@@ -147,15 +173,45 @@ export default function CargoListPage() {
         </div>
 
         {canMutate && (
-          <Link
-            to={ROUTES.CARGO_NEW}
-            className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-petrol hover:bg-petrol-hover rounded-md transition-colors"
+          <button
+            type="button"
+            onClick={handleOpenRegistrationModal}
+            className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-white bg-petrol hover:bg-petrol-hover rounded-md transition-colors cursor-pointer"
           >
             <PlusIcon size={ICON_SIZE_SM} weight="bold" aria-hidden="true" />
             <span>Registrar carga</span>
-          </Link>
+          </button>
         )}
       </header>
+
+      {createdCargoNotice && (
+        <section
+          role="status"
+          className="border-l-4 border-l-success-border bg-success-bg text-success-ink rounded-r-md p-4 flex items-center justify-between gap-4"
+        >
+          <p className="text-sm font-medium">
+            {CARGO_REGISTRATION_MESSAGES.CREATE_SUCCESS}{" "}
+            <span className="font-mono">{createdCargoNotice.cargo_code}</span>
+          </p>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link
+              to={getCargoDetailsPath(createdCargoNotice.id)}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-success-ink hover:underline"
+            >
+              <span>Ver detalhes</span>
+              <ArrowRightIcon size={ICON_SIZE_SM} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleDismissNotice}
+              aria-label="Fechar aviso"
+              className="p-1 text-success-ink hover:opacity-80 cursor-pointer"
+            >
+              <XIcon size={ICON_SIZE_SM} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
 
       <section
         aria-label="Filtros de cargas químicas"
@@ -250,13 +306,14 @@ export default function CargoListPage() {
             Nenhuma carga química registrada.
           </p>
           {canMutate && (
-            <Link
-              to={ROUTES.CARGO_NEW}
-              className="inline-flex items-center gap-2 h-9 px-4 text-sm font-semibold text-white bg-petrol hover:bg-petrol-hover rounded-md transition-colors"
+            <button
+              type="button"
+              onClick={handleOpenRegistrationModal}
+              className="inline-flex items-center gap-2 h-9 px-4 text-sm font-medium text-ink border border-border rounded-md bg-surface hover:bg-surface-subtle transition-colors cursor-pointer"
             >
               <PlusIcon size={ICON_SIZE_SM} weight="bold" aria-hidden="true" />
               <span>Registrar primeira carga</span>
-            </Link>
+            </button>
           )}
         </section>
       )}
@@ -355,6 +412,18 @@ export default function CargoListPage() {
           </table>
         </div>
       )}
+
+      <Modal
+        isOpen={isRegistrationModalOpen}
+        title="Registrar carga química"
+        subtitle="Selecione um produto químico ativo e preencha os dados operacionais da carga."
+        onClose={handleCloseRegistrationModal}
+      >
+        <CargoRegistrationForm
+          onSuccess={handleCargoCreated}
+          onCancel={handleCloseRegistrationModal}
+        />
+      </Modal>
     </div>
   );
 }
