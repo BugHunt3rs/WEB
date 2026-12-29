@@ -1,71 +1,74 @@
-import type { SessionUser, UserRole } from "./types/auth";
+import { jwtDecode } from "jwt-decode";
+import { USERS, type SessionUser, type UserRole } from "./types/auth";
 
-const ACCESS_TOKEN_STORAGE_KEY = "quimiport_access_token";
-const JWT_SEGMENT_COUNT = 3;
-const JWT_PAYLOAD_INDEX = 1;
+const DEFAULT_ACCESS_TOKEN_STORAGE_KEY = "quimiport_access_token";
 const MILLISECONDS_PER_SECOND = 1000;
-const BASE64_PADDING_UNIT = 4;
+const VALID_USER_ROLES: readonly string[] = Object.values(USERS);
+
+type DecodedTokenPayload = {
+  id?: unknown;
+  role?: unknown;
+  exp?: unknown;
+  expiresAt?: unknown;
+};
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === "ADMIN" || value === "OPERATOR" || value === "DISPATCHER";
+  return typeof value === "string" && VALID_USER_ROLES.includes(value);
 }
 
-function decodeBase64Url(segment: string): string {
-  const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
-  const remainder = normalized.length % BASE64_PADDING_UNIT;
-  const padded =
-    remainder === 0
-      ? normalized
-      : normalized.padEnd(normalized.length + (BASE64_PADDING_UNIT - remainder), "=");
+function getAccessTokenStorageKey(): string {
+  const configuredKey = import.meta.env.VITE_ACCESS_TOKEN_STORAGE_KEY as
+    | string
+    | undefined;
 
-  return atob(padded);
+  return configuredKey && configuredKey.trim().length > 0
+    ? configuredKey.trim()
+    : DEFAULT_ACCESS_TOKEN_STORAGE_KEY;
 }
 
 export function getStoredAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+  return localStorage.getItem(getAccessTokenStorageKey());
 }
 
 export function setStoredAccessToken(token: string): void {
-  localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
+  localStorage.setItem(getAccessTokenStorageKey(), token);
 }
 
 export function clearStoredAccessToken(): void {
-  localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(getAccessTokenStorageKey());
 }
 
-export function parseSessionUserFromToken(token: string): SessionUser | null {
-  const segments = token.split(".");
+function isSessionUser(candidate: {
+  id: unknown;
+  role: unknown;
+  expiresAt: unknown;
+}): candidate is SessionUser {
+  const { id, role, expiresAt } = candidate;
 
-  if (segments.length !== JWT_SEGMENT_COUNT) {
-    return null;
-  }
+  return (
+    typeof id === "number" &&
+    Number.isInteger(id) &&
+    isUserRole(role) &&
+    typeof expiresAt === "number" &&
+    Number.isFinite(expiresAt)
+  );
+}
 
+export function getSessionUserFromToken(token: string): SessionUser | null {
   try {
-    const payloadText = decodeBase64Url(segments[JWT_PAYLOAD_INDEX]);
-    const payload = JSON.parse(payloadText) as Record<string, unknown>;
-    const id = payload["id"];
-    const role = payload["role"];
-    const expiresAt = payload["expiresAt"];
+    const { id, role, exp, expiresAt } = jwtDecode<DecodedTokenPayload>(token);
+    const candidate = { id, role, expiresAt: exp ?? expiresAt };
 
-    if (
-      typeof id !== "number" ||
-      !Number.isInteger(id) ||
-      !isUserRole(role) ||
-      typeof expiresAt !== "number" ||
-      !Number.isFinite(expiresAt)
-    ) {
-      return null;
-    }
-
-    return { id, role, expiresAt };
+    return isSessionUser(candidate) ? candidate : null;
   } catch {
     return null;
   }
 }
 
 export function isSessionExpired(user: SessionUser): boolean {
+  const { expiresAt } = user;
   const currentTimeInSeconds = Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
-  return user.expiresAt <= currentTimeInSeconds;
+  return expiresAt <= currentTimeInSeconds;
 }
 
 export function getValidStoredSession(): SessionUser | null {
@@ -75,7 +78,7 @@ export function getValidStoredSession(): SessionUser | null {
     return null;
   }
 
-  const user = parseSessionUserFromToken(token);
+  const user = getSessionUserFromToken(token);
 
   if (!user || isSessionExpired(user)) {
     clearStoredAccessToken();

@@ -25,10 +25,10 @@ export default function LoginPage() {
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>): void {
-    const fieldName = event.target.name as keyof LoginFormValues;
-    const fieldValue = event.target.value;
+    const { name, value } = event.target;
+    const fieldName = name as keyof LoginFormValues;
 
-    setCredentials({ ...credentials, [fieldName]: fieldValue });
+    setCredentials({ ...credentials, [fieldName]: value });
 
     if (errorMessage) {
       setErrorMessage(null);
@@ -42,8 +42,8 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
-    const trimmedUsername = (credentials.username ?? "").trim();
-    const password = credentials.password ?? "";
+    const { username = "", password = "" } = credentials;
+    const trimmedUsername = username.trim();
 
     if (!trimmedUsername || !password) {
       setErrorMessage(LOGIN_ERROR_MESSAGES.MISSING_CREDENTIALS);
@@ -53,13 +53,14 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    const result = await login({ username: trimmedUsername, password });
+    const { isAuthenticated: didAuthenticate, errorMessage: loginError } =
+      await login({ username: trimmedUsername, password });
     setIsSubmitting(false);
 
-    if (result.isAuthenticated) {
+    if (didAuthenticate) {
       navigate(ROUTES.CARGOS, { replace: true });
     } else {
-      setErrorMessage(result.errorMessage ?? LOGIN_ERROR_MESSAGES.UNEXPECTED);
+      setErrorMessage(loginError ?? LOGIN_ERROR_MESSAGES.UNEXPECTED);
     }
   }
 

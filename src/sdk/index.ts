@@ -4,16 +4,18 @@ export {
   translateApiErrorMessage,
 } from "./errors";
 export { httpClient, setUnauthorizedHandler } from "./httpClient";
+export { QUERY_KEYS, queryClient } from "./queryClient";
 export { quimiPortSdk } from "./quimiPortSdk";
 export {
   clearStoredAccessToken,
   getStoredAccessToken,
   getValidStoredSession,
   isSessionExpired,
-  parseSessionUserFromToken,
+  getSessionUserFromToken,
   setStoredAccessToken,
 } from "./tokenStorage";
 export type { ApiErrorResponse, ApiSuccessResponse } from "./types/api";
+export { USERS } from "./types/auth";
 export type {
   AuthCredentials,
   AuthResponseData,

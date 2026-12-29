@@ -1,3 +1,4 @@
+import axios, { type InternalAxiosRequestConfig } from "axios";
 import {
   HTTP_METHODS,
   HTTP_STATUS_CODES,
@@ -6,6 +7,12 @@ import {
 import { ApiError, HTTP_CLIENT_ERRORS } from "./errors";
 import { clearStoredAccessToken, getStoredAccessToken } from "./tokenStorage";
 import type { ApiErrorResponse, ApiSuccessResponse } from "./types/api";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    requiresAuth?: boolean;
+  }
+}
 
 const DEFAULT_API_BASE_URL = "http://localhost:3000";
 
@@ -48,22 +55,62 @@ function getApiBaseUrl(): string {
   return removeTrailingSlashes(baseUrl);
 }
 
-async function parseJsonSafely(response: Response): Promise<unknown> {
-  if (response.status === HTTP_STATUS_CODES.NoContent) {
-    return null;
+const axiosInstance = axios.create({
+  baseURL: getApiBaseUrl(),
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+function attachAuthorizationHeader(
+  config: InternalAxiosRequestConfig,
+): InternalAxiosRequestConfig {
+  if (config.requiresAuth !== false) {
+    const token = getStoredAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
-  const text = await response.text();
+  return config;
+}
 
-  if (!text) {
-    return null;
+axiosInstance.interceptors.request.use(attachAuthorizationHeader);
+
+function normalizeRequestError(error: unknown, requiresAuth: boolean): ApiError {
+  const { errorMessage, userFriendlyErrorMessage } = HTTP_CLIENT_ERRORS.NETWORK;
+
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return new ApiError(
+        HTTP_STATUS_CODES.NetworkError,
+        errorMessage,
+        userFriendlyErrorMessage,
+      );
+    }
+
+    const { status, data, statusText } = error.response;
+    const errorPayload = data as Partial<ApiErrorResponse> | undefined;
+    const rawMessage =
+      errorPayload && typeof errorPayload.error === "string"
+        ? errorPayload.error
+        : statusText;
+
+    if (status === HTTP_STATUS_CODES.Unauthorized && requiresAuth) {
+      clearStoredAccessToken();
+      if (unauthorizedHandler) {
+        unauthorizedHandler();
+      }
+    }
+
+    return new ApiError(status, rawMessage);
   }
 
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  return new ApiError(
+    HTTP_STATUS_CODES.NetworkError,
+    errorMessage,
+    userFriendlyErrorMessage,
+  );
 }
 
 async function request<T>(
@@ -72,57 +119,21 @@ async function request<T>(
   data?: unknown,
   config: RequestConfig = {},
 ): Promise<T> {
-  const requiresAuth = config.requiresAuth ?? true;
-  const headers: Record<string, string> = {};
-
-  if (data !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  if (requiresAuth) {
-    const token = getStoredAccessToken();
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-  }
-
-  let response: Response;
+  const { requiresAuth = true } = config;
 
   try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
+    const { data: responseBody } = await axiosInstance.request<
+      ApiSuccessResponse<T>
+    >({
       method,
-      headers,
-      body: data !== undefined ? JSON.stringify(data) : undefined,
+      url: path,
+      data,
+      requiresAuth,
     });
-  } catch {
-    throw new ApiError(
-      HTTP_STATUS_CODES.NetworkError,
-      HTTP_CLIENT_ERRORS.NETWORK.errorMessage,
-      HTTP_CLIENT_ERRORS.NETWORK.userFriendlyErrorMessage,
-    );
+    return responseBody.data;
+  } catch (error) {
+    throw normalizeRequestError(error, requiresAuth);
   }
-
-  const payload = await parseJsonSafely(response);
-
-  if (!response.ok) {
-    const errorPayload = payload as Partial<ApiErrorResponse> | null;
-    const rawMessage =
-      errorPayload && typeof errorPayload.error === "string"
-        ? errorPayload.error
-        : response.statusText;
-
-    if (response.status === HTTP_STATUS_CODES.Unauthorized && requiresAuth) {
-      clearStoredAccessToken();
-      if (unauthorizedHandler) {
-        unauthorizedHandler();
-      }
-    }
-
-    throw new ApiError(response.status, rawMessage);
-  }
-
-  const successPayload = payload as ApiSuccessResponse<T>;
-  return successPayload.data;
 }
 
 export const httpClient = {

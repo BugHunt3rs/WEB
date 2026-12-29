@@ -6,15 +6,19 @@ import {
 } from "@/constants/errorMessages";
 import {
   ApiError,
+  USERS,
   clearStoredAccessToken,
   getValidStoredSession,
   isSessionExpired,
-  parseSessionUserFromToken,
+  getSessionUserFromToken,
+  queryClient,
   quimiPortSdk,
   setStoredAccessToken,
   setUnauthorizedHandler,
 } from "@/sdk";
-import type { AuthCredentials, LoginResult, SessionUser } from "@/sdk";
+import type { AuthCredentials, LoginResult, SessionUser, UserRole } from "@/sdk";
+
+const OPERATIONAL_ROLES: readonly UserRole[] = [USERS.ADMIN, USERS.OPERATOR];
 
 type AuthContextValue = {
   user: SessionUser | null;
@@ -35,6 +39,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
   function clearSession(): void {
     clearStoredAccessToken();
+    queryClient.clear();
     setUser(null);
   }
 
@@ -49,8 +54,8 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
   async function login(credentials: AuthCredentials): Promise<LoginResult> {
     try {
-      const response = await quimiPortSdk.auth.login(credentials);
-      const sessionUser = parseSessionUserFromToken(response.access_token);
+      const { access_token } = await quimiPortSdk.auth.login(credentials);
+      const sessionUser = getSessionUserFromToken(access_token);
 
       if (!sessionUser || isSessionExpired(sessionUser)) {
         clearStoredAccessToken();
@@ -60,7 +65,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         };
       }
 
-      setStoredAccessToken(response.access_token);
+      setStoredAccessToken(access_token);
       setUser(sessionUser);
       return { isAuthenticated: true };
     } catch (error) {
@@ -76,8 +81,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   }
 
   const isAuthenticated = user !== null;
-  const canMutate =
-    user !== null && (user.role === "ADMIN" || user.role === "OPERATOR");
+  const canMutate = user !== null && OPERATIONAL_ROLES.includes(user.role);
 
   return (
     <AuthContext.Provider

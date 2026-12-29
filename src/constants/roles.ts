@@ -1,7 +1,7 @@
-import type { UserRole } from "@/sdk";
+import { USERS, type UserRole } from "@/sdk";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  ADMIN: "Administrador",
-  OPERATOR: "Operador",
-  DISPATCHER: "Despachante",
+  [USERS.ADMIN]: "Administrador",
+  [USERS.OPERATOR]: "Operador",
+  [USERS.DISPATCHER]: "Despachante",
 };
