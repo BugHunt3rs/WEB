@@ -31,6 +31,10 @@ O QuimiPort Web é o front-end do sistema QuimiPort. Ele consome a API REST do b
 | Biblioteca de interface | React 19 | Requisito do desafio, com componentes funcionais e hooks |
 | Linguagem | TypeScript | Tipagem estática alinhada aos contratos da API |
 | Roteamento | React Router 7 | Rotas aninhadas para layout compartilhado e proteção por autenticação/perfil |
+| Cliente HTTP | Axios | Interceptores para envio automático do token Bearer e tratamento padronizado de erros |
+| Decodificação de JWT | `jwt-decode` | Leitura segura do payload do token (compatível com `exp` padrão JWT e `expiresAt`) |
+| Estado de servidor e cache | TanStack React Query | Cache, refetch, estados de carregamento e erro sem `useEffect` repetitivo |
+| Ícones | Phosphor Icons | Conjunto leve e consistente de ícones para busca, ações e feedback |
 | Estilização | Tailwind CSS 4 | Tokens centralizados em CSS (`@theme`) com estilização consistente |
 
 ---
@@ -79,6 +83,7 @@ npm run preview
 | Variável | Descrição | Valor padrão |
 | :-- | :-- | :-- |
 | `VITE_API_BASE_URL` | URL base da QuimiPort API | `http://localhost:3000` |
+| `VITE_ACCESS_TOKEN_STORAGE_KEY` | Chave usada no `localStorage` para o token de acesso | `quimiport_access_token` |
 
 ---
 
@@ -97,7 +102,8 @@ src/
 
 ### Principais decisões
 
-- **SDK dedicado em `src/sdk/` em vez de `fetch` nas páginas:** nenhuma página ou componente chama `fetch` diretamente. Apenas `src/sdk/httpClient.ts` executa requisições HTTP e expõe uma interface estilo Axios (`httpClient.get`, `httpClient.post`, `httpClient.put`, `httpClient.patch`, `httpClient.delete`), anexando automaticamente o cabeçalho `Authorization: Bearer <token>` e reagindo a respostas `401` (sessão inválida/expirada).
+- **SDK dedicado em `src/sdk/` com Axios e React Query:** nenhuma página ou componente chama `fetch` ou `axios` diretamente. `src/sdk/httpClient.ts` usa uma instância Axios com interceptor que anexa `Authorization: Bearer <token>` automaticamente e normaliza erros (incluindo redirecionamento em `401`). `src/sdk/queryClient.ts` centraliza o `QueryClient` e as `QUERY_KEYS` do TanStack React Query.
+- **Decodificação de JWT com `jwt-decode`:** `src/sdk/tokenStorage.ts` usa `jwt-decode` em vez de decodificação Base64 manual e lê `exp` (com fallback para `expiresAt`).
 - **Barrel file em `src/sdk/index.ts`:** centraliza a API pública do SDK, permitindo que o restante da aplicação importe clientes, erros e tipos a partir de `@/sdk` sem depender dos caminhos internos.
 - **Tipos separados por domínio em `src/sdk/types/`:** substitui um único arquivo `types.ts` por arquivos pequenos e coesos (`api.ts`, `auth.ts`, `chemical.ts`, `chemicalCargo.ts`, `riskClass.ts`, `compatibilityGroup.ts`, `measureUnit.ts`, `requiredDocumentation.ts`, `technicalManager.ts`).
 - **Códigos e métodos HTTP em `src/utils/httpStatusCodes.ts`:** evita números e strings mágicas usando nomes explícitos (`HTTP_STATUS_CODES.Unauthorized`, `HTTP_STATUS_CODES.NoContent`, `HTTP_STATUS_CODES.NetworkError`, `HTTP_METHODS.POST`).
@@ -118,7 +124,7 @@ src/
 - [x] SDK dedicado da API com `httpClient` estilo Axios e tipos separados por domínio
 - [x] Endpoints dedicados de tabelas de apoio (`/v1/riskClass`, `/v1/compatibilityGroup`, `/v1/measureUnity`, `/v1/requiredDocumentation`, `/v1/technicalManager`) e transições (`/v1/chemicalCargoStatus/transitions`) integrados ao SDK
 - [x] Página 1: Login (`/login`) e proteção de rotas por autenticação e perfil
-- [ ] Página 2: Lista de cargas químicas (`/cargas`)
+- [x] Página 2: Lista de cargas químicas (`/cargas`) com busca, filtro por status, link para detalhes e ação de registro restrita a `ADMIN`/`OPERATOR`
 - [ ] Página 3: Detalhes da carga (`/cargas/:id`)
 - [ ] Página 4: Registro de carga (`/cargas/nova`)
 - [ ] Página 5: Atualização de status da carga (`/cargas/:id/status`)
