@@ -4,6 +4,7 @@ import AuthProvider from "@/auth/AuthContext";
 import AppLayout from "@/components/AppLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ROUTES } from "@/constants/routes";
+import CargoDetailsPage from "@/pages/CargoDetailsPage";
 import CargoListPage from "@/pages/CargoListPage";
 import LoginPage from "@/pages/LoginPage";
 import PendingPage from "@/pages/PendingPage";
@@ -21,7 +22,7 @@ export default function App() {
                 <Route path={ROUTES.CARGOS} element={<CargoListPage />} />
                 <Route
                   path={ROUTES.CARGO_DETAILS}
-                  element={<PendingPage title="Detalhes da Carga" />}
+                  element={<CargoDetailsPage />}
                 />
                 <Route
                   path={ROUTES.PRODUCTS}
@@ -31,6 +32,10 @@ export default function App() {
                   <Route
                     path={ROUTES.CARGO_NEW}
                     element={<PendingPage title="Registrar Carga Química" />}
+                  />
+                  <Route
+                    path={ROUTES.CARGO_STATUS}
+                    element={<PendingPage title="Atualizar Status da Carga" />}
                   />
                   <Route
                     path={ROUTES.ADMIN}
